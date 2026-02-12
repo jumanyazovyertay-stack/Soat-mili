@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Psixologik Trening: Diqqat Markazi</title>
+    <style>
+        :root {
+            --primary-bg: #0f172a;
+            --card-color: #38bdf8;
+            --correct-color: #4ade80;
+            --wrong-color: #fb7185;
+            --text-color: #f1f5f9;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--primary-bg);
+            background-image: radial-gradient(circle at center, #1e293b 0%, #0f172a 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+            z-index: 10;
+        }
+
+        h1 {
+            font-size: 2rem;
+            text-shadow: 0 0 20px rgba(56, 189, 248, 0.5);
+            margin: 10px 0;
+        }
+
+        .stats-container {
+            display: flex;
+            gap: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px 30px;
+            border-radius: 50px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .stat-item {
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+
+        #nextNumber {
+            color: var(--card-color);
+            font-size: 1.5rem;
+            text-shadow: 0 0 10px var(--card-color);
+        }
+
+        /* O'yin maydoni */
+        .game-wrapper {
+            position: relative;
+            width: 500px;
+            height: 500px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .game-container {
+            position: relative;
+            width: 450px;
+            height: 450px;
+            border-radius: 50%;
+            border: 2px dashed rgba(255, 255, 255, 0.1);
+            animation: rotateClock 25s linear infinite;
+        }
+
+        @keyframes rotateClock {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .card {
+            position: absolute;
+            width: 70px;
+            height: 70px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            user-select: none;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            color: var(--text-color);
+        }
+
+        .card:hover {
+            transform: scale(1.1);
+            background: rgba(255, 255, 255, 0.15);
+            border-color: var(--card-color);
+        }
+
+        .card.correct {
+            background: var(--correct-color);
+            color: #000;
+            box-shadow: 0 0 20px var(--correct-color);
+        }
+
+        .card.wrong {
+            background: var(--wrong-color);
+            animation: shake 0.4s ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        .center-dot {
+            position: absolute;
+            width: 15px;
+            height: 15px;
+            background: var(--card-color);
+            border-radius: 50%;
+            box-shadow: 0 0 30px var(--card-color);
+        }
+
+        .message {
+            position: fixed;
+            bottom: 30px;
+            padding: 10px 20px;
+            border-radius: 10px;
+            background: rgba(0,0,0,0.6);
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>Diqqat va Xotira Mashqi</h1>
+        <div class="stats-container">
+            <div class="stat-item">Navbat: <span id="player" style="color: #fbbf24;">1-O'yinchi</span></div>
+            <div class="stat-item">Keyingi son: <span id="nextNumber">1</span></div>
+            <div class="stat-item">Hisob: <span id="score">0</span></div>
+        </div>
+    </div>
+
+    <div class="game-wrapper">
+        <div class="center-dot"></div>
+        <div class="game-container" id="game"></div>
+    </div>
+
+    <div id="msg" class="message"></div>
+
+    <script>
+        const game = document.getElementById("game");
+        const playerText = document.getElementById("player");
+        const nextNumberText = document.getElementById("nextNumber");
+        const scoreText = document.getElementById("score");
+        const msgBox = document.getElementById("msg");
+
+        let numbers = Array.from({length: 12}, (_, i) => i + 1);
+        let currentNumber = 1;
+        let currentPlayer = 1;
+        let p1Score = 0;
+        let p2Score = 0;
+
+        // Sonlarni aralashtirish
+        function shuffle(array) {
+            return array.sort(() => Math.random() - 0.5);
+        }
+
+        function showMessage(text, color) {
+            msgBox.textContent = text;
+            msgBox.style.display = "block";
+            msgBox.style.color = color;
+            setTimeout(() => { msgBox.style.display = "none"; }, 1500);
+        }
+
+        function createCards() {
+            game.innerHTML = '';
+            let shuffledNumbers = shuffle([...numbers]);
+            const radius = 180;
+            const center = 225;
+
+            shuffledNumbers.forEach((num, index) => {
+                const angle = (index / 12) * 2 * Math.PI;
+                const x = center + radius * Math.cos(angle) - 35;
+                const y = center + radius * Math.sin(angle) - 35;
+
+                const card = document.createElement("div");
+                card.className = "card";
+                card.style.left = x + "px";
+                card.style.top = y + "px";
+                // Aylanayotgan konteyner ichida raqamlar teskari bo'lib qolmasligi uchun
+                card.style.transform = `rotate(${-angle}rad)`; 
+                
+                card.dataset.number = num;
+                card.textContent = "?";
+
+                card.addEventListener("click", () => handleCardClick(card, num));
+                game.appendChild(card);
+            });
+        }
+
+        function handleCardClick(card, num) {
+            if (card.classList.contains("correct")) return;
+
+            card.textContent = num;
+
+            if (num === currentNumber) {
+                // To'g'ri topildi
+                card.classList.add("correct");
+                if (currentPlayer === 1) p1Score += 10; else p2Score += 10;
+                updateUI();
+                
+                currentNumber++;
+                nextNumberText.textContent = currentNumber;
+
+                if (currentNumber > 12) {
+                    const winner = p1Score > p2Score ? "1-O'yinchi" : "2-O'yinchi";
+                    alert(`O'yin tugadi! \n🎉 G'olib: ${winner}\nHisob: ${p1Score} - ${p2Score}`);
+                    resetGame();
+                }
+            } else {
+                // Xato qilindi
+                card.classList.add("wrong");
+                setTimeout(() => {
+                    card.classList.remove("wrong");
+                    card.textContent = "?";
+                    switchPlayer();
+                }, 800);
+            }
+        }
+
+        function switchPlayer() {
+            currentPlayer = currentPlayer === 1 ? 2 : 1;
+            playerText.textContent = currentPlayer + "-O'yinchi";
+            playerText.style.color = currentPlayer === 1 ? "#fbbf24" : "#a855f7";
+            showMessage(`${currentPlayer}-o'yinchi navbati!`, "#fff");
+            updateUI();
+        }
+
+        function updateUI() {
+            scoreText.textContent = currentPlayer === 1 ? p1Score : p2Score;
+        }
+
+        function resetGame() {
+            currentNumber = 1;
+            p1Score = 0;
+            p2Score = 0;
+            currentPlayer = 1;
+            nextNumberText.textContent = "1";
+            updateUI();
+            createCards();
+        }
+
+        createCards();
+    </script>
+</body>
+</html>
